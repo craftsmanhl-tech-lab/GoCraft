@@ -43,4 +43,24 @@ func main() {
 	// log.Println(jsData) //array byte
 
 	log.Println(string(jsData))
+
+	jsString := "{\"id\":1,\"title\":\"Task 1\",\"description\":\"Content 1\",\"status\":\"Doing\",\"created_at\":\"2026-12-07T04:13:26.762163916Z\",\"updated_at\":\"2026-12-07T04:13:26.762163916Z\"}"
+
+	var item2 TodoItems
+
+	//should use when func return one value
+	//convert jsonstring to struct
+	if err := json.Unmarshal([]byte(jsString), &item2); err != nil {
+		log.Fatalln(err)
+	}
+
+	log.Println(item2)
+	/*
+		//full version unhide
+		// err2 := json.Unmarshal([]byte(jsString), &item2)
+		// if err2 != nil {
+		// 	log.Fatalln(err2)
+		// }
+	*/
+
 }
