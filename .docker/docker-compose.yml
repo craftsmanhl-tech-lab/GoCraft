@@ -1,0 +1,34 @@
+name: go_compose
+services:
+  mysql:
+    image: mysql:8.0.31
+    container_name: my-sql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3309:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:
+    external: true
+    name: 2e03c751477f93b76bd100919dc6a27573999fbcf90f0388c889805ca862793e
+
+# compose docker compose -f /mnt/windows/Linux/compose/.docker/my-compose.yml up -d --pull never
+# run with name of this project
+# If you want to override this name of project
+# docker compose -p mycompose -f .docker/my-compose.yml up -d --pull never
+
+# How to start and stop docker compose
+# docker compose -p mycompose -f /mnt/windows/Linux/compose/.docker/my-compose.yml stop
+
+# Delete docker compose but not delete volume
+# docker compose -p mycompose down
+
+# docker compose ls
+
+# Run from the project root: docker compose --env-file .env -f .docker/docker-compose.yml up -d --pull never
+# docker compose -p go_compose start
+# -f : file
+# -p : project
