@@ -1,0 +1,20 @@
+meta {
+  name: Get Item Detail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/v1/items/:id
+  body: none
+  auth: none
+}
+
+params:path {
+  id: 11
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: eq 1
+}
