@@ -1,0 +1,21 @@
+meta {
+  name: List Items
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/v1/items?page=1&limit=3
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 1
+  limit: 3
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: eq true
+}

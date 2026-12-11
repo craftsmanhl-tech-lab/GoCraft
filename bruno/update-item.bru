@@ -1,0 +1,28 @@
+meta {
+  name: Update Item
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/v1/items/:id
+  body: json
+  auth: none
+}
+
+params:path {
+  id: 11
+}
+
+body:json {
+  {
+    "title": "Learn Go (updated)",
+    "description": "",
+    "status": "Doing"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: eq true
+}
