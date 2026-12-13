@@ -29,6 +29,8 @@ func main() {
 	log.Println("DB Connection:", db)
 
 	/////////////////////////////////////////////////////
+	// service.Hàm đó
+
 	r := gin.Default()
 	// now I write to api
 	v1 := r.Group("v1")
