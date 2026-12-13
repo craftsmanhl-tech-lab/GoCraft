@@ -36,7 +36,7 @@ func main() {
 		items := v1.Group("/items")
 		{
 			items.POST("", ginitem.CreateItem(db))
-			items.GET("", ginitem.GetItem(db))
+			items.GET("", ginitem.ListItem(db))
 			items.GET("/:id", ginitem.GetItem(db))
 			// items.PUT("")
 			items.PATCH("/:id", ginitem.UpdateItem(db))
