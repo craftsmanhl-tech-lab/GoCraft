@@ -78,3 +78,9 @@ func main() {
 // Observation: có 1 thằng master lưu các bước bị fail, fail ở step mấy, commit đc hay ko
 
 // Thằng kia thì dynamic hơn
+
+// panic và recover trong golang là gì ?
+// Sử dụng middleware để xử lí lỗi
+// Tại sao chúng ta lại cần phải xử lý chuẩn hóa lỗi
+// Status code nằm ở header, message dành cho người dùng
+//

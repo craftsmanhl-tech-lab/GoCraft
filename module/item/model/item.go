@@ -12,6 +12,10 @@ var (
 	ErrItemIsDeleted      = errors.New("item is deleted")
 )
 
+const (
+	EntityName = "Item"
+)
+
 type TodoItem struct {
 	// tag_name
 	common.SQLModel
