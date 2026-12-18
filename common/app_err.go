@@ -77,6 +77,16 @@ func ErrDB(err error) *AppError {
 	)
 }
 
+func ErrorNotEmptyWhenCreate(err error) *AppError {
+	return NewFullErrorResponse(
+		http.StatusBadRequest,
+		err,
+		"creating can not be empty",
+		err.Error(),
+		"ErrInternal",
+	)
+}
+
 func ErrInvalidRequest(err error) *AppError {
 	return NewErrorResponse(
 		err,
@@ -141,6 +151,14 @@ func ErrCannonGetEntity(entity string, err error) *AppError {
 		err,
 		fmt.Sprintf("Cannot get %s", strings.ToLower(entity)),
 		fmt.Sprintf("ErrCannotGet%s", entity),
+	)
+}
+
+func ErrCannonUpdateEntity(entity string, err error) *AppError {
+	return NewCustomError(
+		err,
+		fmt.Sprintf("Cannot get %s", strings.ToLower(entity)),
+		fmt.Sprintf("ErrCannotUpdate%s", entity),
 	)
 }
 
