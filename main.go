@@ -4,8 +4,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-
-	"go-craftman/module/item/transport/ginitem"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -13,8 +13,63 @@ import (
 	"gorm.io/gorm"
 )
 
+type TodoItem struct {
+	// tag_name
+	Id          int        `json:"id" gorm:"column:id;"`
+	Title       string     `json:"title" gorm:"column:title;"`
+	Description string     `json:"description" gorm:"column:description;"`
+	Status      string     `json:"status" gorm:"column:status;"`
+	CreatedAt   *time.Time `json:"created_at" gorm:"column:created_at;"`           // we use * meaning allow Null in this field
+	UpdatedAt   *time.Time `json:"updated_at,omitempty" gorm:"column:updated_at;"` // omitempty //not assign wrong
+}
+
+func (TodoItem) TableName() string {
+	return "todo_items"
+}
+
+// CREATE
+type TodoItemCreation struct {
+	Id          int    `json:"id" gorm:"column:id;"`
+	Title       string `json:"title" gorm:"column:title;"`
+	Description string `json:"description" gorm:"column:description;"`
+}
+
+func (TodoItemCreation) TableName() string {
+	return TodoItem{}.TableName()
+}
+
+// UPDATE
+type TodoItemUpdate struct {
+	Title       *string `json:"title" gorm:"column:title;"`
+	Description *string `json:"description" gorm:"column:description;"`
+	Status      *string `json:"status" gorm:"column:status;"`
+}
+
+func (TodoItemUpdate) TableName() string {
+	return TodoItem{}.TableName()
+}
+
+type Paging struct {
+	Page  int   `json:"page" form:"page"`
+	Limit int   `json:"limit" form:"limit"`
+	Total int64 `json:"total" form:"-"`
+}
+
+func (p *Paging) Process() {
+	if p.Page < 1 {
+		p.Page = 1
+	}
+
+	if p.Limit <= 1 {
+		p.Limit = 1
+	}
+
+	if p.Limit >= 100 {
+		p.Limit = 100
+	}
+}
+
 func main() {
-	// TodoItem{}.SQLModel.Name()
 	// ORM
 	// dsn := "root:MyStrongPassword@123@tcp(127.0.0.1:3309)/todo_db?charset=utf8mb4&parseTime=True&loc=Local"
 	_ = godotenv.Load()
@@ -37,12 +92,12 @@ func main() {
 	{
 		items := v1.Group("/items")
 		{
-			items.POST("", ginitem.CreateItem(db))
-			items.GET("", ginitem.ListItem(db))
-			items.GET("/:id", ginitem.GetItem(db))
+			items.POST("", CreateItem(db))
+			items.GET("", ListItem(db))
+			items.GET("/:id", GetItem(db))
 			// items.PUT("")
-			items.PATCH("/:id", ginitem.UpdateItem(db))
-			items.DELETE("/:id", ginitem.DeleteItem(db))
+			items.PATCH("/:id", UpdateItemById(db))
+			items.DELETE("/:id", DeleteItem(db))
 		}
 	}
 
