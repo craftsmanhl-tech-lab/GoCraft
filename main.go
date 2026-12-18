@@ -4,9 +4,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
-
-	"go-craftman/module/item/transport/ginitem"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -93,12 +92,12 @@ func main() {
 	{
 		items := v1.Group("/items")
 		{
-			items.POST("", ginitem.CreateItem(db))
-			items.GET("", ginitem.ListItem(db))
-			items.GET("/:id", ginitem.GetItem(db))
+			items.POST("", CreateItem(db))
+			items.GET("", ListItem(db))
+			items.GET("/:id", GetItem(db))
 			// items.PUT("")
-			items.PATCH("/:id", ginitem.UpdateItem(db))
-			items.DELETE("/:id", ginitem.DeleteItem(db))
+			items.PATCH("/:id", UpdateItemById(db))
+			items.DELETE("/:id", DeleteItem(db))
 		}
 	}
 
