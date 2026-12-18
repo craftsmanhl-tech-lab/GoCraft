@@ -24,7 +24,7 @@ func (s *sqlStore) ListItem(
 	}
 
 	if err := db.Select("id").Table(model.TodoItem{}.TableName()).Count(&paging.Total).Error; err != nil {
-		return nil, err
+		return nil, common.ErrDB(err)
 	}
 
 	if err := db.Select("*").Order("id desc").

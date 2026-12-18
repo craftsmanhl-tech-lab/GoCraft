@@ -3,6 +3,7 @@ package biz
 import (
 	"context"
 
+	"go-craftman/common"
 	"go-craftman/module/item/model"
 )
 
@@ -22,7 +23,7 @@ func NewUpdateItemBiz(store UpdateItemStore) *updateItemBiz {
 func (biz *updateItemBiz) UpdateItemById(ctx context.Context, id int, dataUpdate *model.TodoItemUpdate) error {
 	data, err := biz.store.GetItem(ctx, map[string]interface{}{"id": id})
 	if err != nil {
-		return err
+		return common.ErrCannonGetEntity(model.EntityName, err)
 	}
 
 	if data.Status == "Deleted" {
@@ -30,7 +31,7 @@ func (biz *updateItemBiz) UpdateItemById(ctx context.Context, id int, dataUpdate
 	}
 
 	if err := biz.store.UpdateItem(ctx, map[string]interface{}{"id": id}, dataUpdate); err != nil {
-		return err
+		return common.ErrCannonUpdateEntity(model.EntityName, err)
 	}
 
 	return nil

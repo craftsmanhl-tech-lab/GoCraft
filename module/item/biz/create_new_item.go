@@ -3,6 +3,7 @@ package biz
 import (
 	"context"
 
+	"go-craftman/common"
 	"go-craftman/module/item/model"
 )
 
@@ -21,11 +22,11 @@ func NewCreateItemBiz(store CreateItemStorage) *createItemBiz {
 
 func (biz *createItemBiz) CreateNewItem(ctx context.Context, data *model.TodoItemCreation) error {
 	if err := data.Validate(); err != nil {
-		return err
+		return common.ErrorNotEmptyWhenCreate(common.ErrorNotEmptyWhenCreate(err))
 	}
 
 	if err := biz.store.CreateItem(ctx, data); err != nil {
-		return err
+		return common.ErrCannotCreateEntity(model.EntityName, err)
 	}
 
 	return nil

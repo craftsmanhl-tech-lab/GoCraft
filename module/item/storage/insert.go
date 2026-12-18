@@ -3,12 +3,13 @@ package storage
 import (
 	"context"
 
+	"go-craftman/common"
 	"go-craftman/module/item/model"
 )
 
 func (s *sqlStore) CreateItem(ctx context.Context, data *model.TodoItemCreation) error {
 	if err := s.db.WithContext(ctx).Create(data).Error; err != nil {
-		return err
+		return common.ErrDB(err)
 	}
 
 	return nil
