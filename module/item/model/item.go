@@ -7,9 +7,15 @@ import (
 	"go-craftman/common"
 )
 
+// Client get this error
 var (
-	ErrTitleCannotBeEmpty = errors.New("title cannot be empty")
-	ErrItemIsDeleted      = errors.New("item is deleted")
+	ErrTitleCannotBeEmpty           = errors.New("title cannot be empty")
+	ErrItemIsDeleted                = errors.New("item is deleted")
+	ErrTitleCannotBeEmptyWhenCreate = errors.New("title can not be empty when create")
+)
+
+const (
+	EntityName = "Item"
 )
 
 type TodoItem struct {

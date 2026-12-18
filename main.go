@@ -84,6 +84,8 @@ func main() {
 	log.Println("DB Connection:", db)
 
 	/////////////////////////////////////////////////////
+	// service.Hàm đó
+
 	r := gin.Default()
 	// now I write to api
 	v1 := r.Group("v1")
@@ -120,178 +122,20 @@ func main() {
 	//mapping .env go get github.com/joho/godotenv
 }
 
-// Function value
-// func CreateItem() gin.HandlerFunc {
-// }
-func CreateItem(db *gorm.DB) func(c *gin.Context) {
-	return func(c *gin.Context) {
-		var itemData TodoItemCreation
+// Strategy design pattern
+// Tôi ko biết bạn là ai, nhưng tôi biết bạn có thể đc cái tôi cần
+// Saga
+// Microservice in action: 3 loại saga và implement 3 loại
+// pod, sub đúng giữa để mà nó đi
+// nhận từng message về làm n bước tiếp theo
+// mỗi bước fail thì submit 1 cái event lên
+// service mà sụp cái event fail thì nó sẽ tự rollback lại
+// Observation: có 1 thằng master lưu các bước bị fail, fail ở step mấy, commit đc hay ko
 
-		if err := c.ShouldBind(&itemData); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
+// Thằng kia thì dynamic hơn
 
-		if err := db.Create(&itemData).Error; err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{
-			"data": itemData.Id,
-		})
-	}
-}
-
-// // GET
-func GetItem(db *gorm.DB) func(c *gin.Context) {
-	return func(c *gin.Context) {
-		var itemData TodoItem
-
-		id, err := strconv.Atoi(c.Param("id"))
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		if err := db.Where("id = ?", id).First(&itemData).Error; err != nil { //First(&address, id)
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{
-			"data": itemData,
-		})
-	}
-}
-
-// UPDATE
-func UpdateItemById(db *gorm.DB) func(c *gin.Context) {
-	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("id"))
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		var updateData TodoItemUpdate
-
-		if err := c.ShouldBind(&updateData); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		if err := db.Where("id = ?", id).Updates(&updateData).Error; err != nil { //First(&address, id)
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{
-			"data": true,
-		})
-	}
-}
-
-// DELETE
-func DeleteItem(db *gorm.DB) func(c *gin.Context) {
-	return func(c *gin.Context) {
-		id, err := strconv.Atoi(c.Param("id"))
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		// deletedStatus := "Deleted"
-
-		// hard delete
-		// if err := db.Table(TodoItem{}.TableName()).Where("id = ?", id).Delete(nil).Error; err != nil { //First(&address, id)
-		// 	c.JSON(http.StatusBadRequest, gin.H{
-		// 		"error": err.Error(),
-		// 	})
-		// 	return
-		// }
-
-		// soft delete
-		// if err := db.Table(TodoItem{}.TableName()).Where("id = ?", id).Updates(&TodoItemUpdate{Status: &deletedStatus}).Error; err != nil { //First(&address, id)
-		// 	c.JSON(http.StatusBadRequest, gin.H{
-		// 		"error": err.Error(),
-		// 	})
-		// 	return
-		// }
-
-		if err := db.Table(TodoItem{}.TableName()).Where("id = ?", id).Updates(map[string]interface{}{
-			"status": "Deleted",
-		}).Error; err != nil { //First(&address, id)
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"data": true,
-		})
-	}
-}
-
-// Weak and Strong entity
-func ListItem(db *gorm.DB) func(c *gin.Context) {
-	return func(c *gin.Context) {
-		var paging Paging
-
-		if err := c.ShouldBind(&paging); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-
-			return
-		}
-
-		paging.Process()
-
-		var result []TodoItem // slide
-
-		db = db.Table(TodoItem{}.TableName()).Where("status <> ?", "Deleted")
-
-		// [0.698ms] [rows:1] SELECT COUNT(`id`) FROM `todo_items`
-		if err := db.Select("id").Count(&paging.Total).Error; err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-
-			return
-		}
-
-		if err := db.
-			// Count(&paging.Total). //[1.280ms] [rows:1] SELECT count(*) FROM `todo_items` => should be descrease count
-			Select("*").
-			Offset((paging.Page - 1) * paging.Limit).
-			Limit(paging.Limit).
-			Order("id desc").
-			Find(&result).Error; err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": err.Error(),
-			})
-
-			return
-		}
-
-		c.JSON(http.StatusOK, gin.H{
-			"data":   result,
-			"paging": paging,
-		})
-	}
-}
+// panic và recover trong golang là gì ?
+// Sử dụng middleware để xử lí lỗi
+// Tại sao chúng ta lại cần phải xử lý chuẩn hóa lỗi
+// Status code nằm ở header, message dành cho người dùng
+//
