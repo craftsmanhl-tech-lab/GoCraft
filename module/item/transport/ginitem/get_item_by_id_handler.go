@@ -1,7 +1,6 @@
 package ginitem
 
 import (
-	"log"
 	"net/http"
 	"strconv"
 
@@ -18,33 +17,40 @@ func GetItem(db *gorm.DB) func(c *gin.Context) {
 	return func(c *gin.Context) {
 		// test panic
 		// When calling this api: {{DOMAIN}}/api/v1/items/:id
-		go func() {
-			// defer func() {
-			// 	if r := recover(); r != nil {
-			// 		fmt.Println("Recovered err:", r)
-			// 	}
-			// }()
+		// go func() {
+		// 	// defer func() {
+		// 	// 	if r := recover(); r != nil {
+		// 	// 		fmt.Println("Recovered err:", r)
+		// 	// 	}
+		// 	// }()
 
-			defer common.Recovery()
-			var a []int
-			log.Println(a[0])
-		}()
+		// 	defer common.Recovery()
+		// 	var a []int
+		// 	log.Println(a[0])
+		// }()
+
+		// var a []int
+		// log.Println(a[0])
 
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
-			c.JSON(http.StatusBadRequest, err)
+			// c.JSON(http.StatusBadRequest, err)
 
-			return
+			// return
+			panic(common.ErrInvalidRequest(err))
 		}
+
+		// fmt.Println([]int{}[0])
 
 		store := storage.NewSQLStore(db)
 		business := biz.NewGetItemBiz(store)
 
 		data, err := business.GetItemById(c.Request.Context(), id)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, err)
+			// c.JSON(http.StatusBadRequest, err)
+			// return
 
-			return
+			panic(err) // not best practise
 		}
 
 		c.JSON(http.StatusOK, common.SimpleSuccessResponse(data))
