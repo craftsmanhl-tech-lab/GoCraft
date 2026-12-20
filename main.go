@@ -139,4 +139,26 @@ func main() {
 // Sử dụng middleware để xử lí lỗi
 // Tại sao chúng ta lại cần phải xử lý chuẩn hóa lỗi
 // Status code nằm ở header, message dành cho người dùng
-//
+// defer là nghĩa là thằng vào vào sau thì ra trước
+// cái nào vào đầu tiên sẽ ra cuối dùng
+// Gin giúp bảo kê handler khi mà có gì xảy ra
+
+/*
+Gin middleware: khi mà đi qua từng middleware này thì dữ liệu sẽ được chuyển đổi
+nó sẽ được làm khác đi. Nó sẽ được thêm vào, nó sẽ có logic gì đó liên quan tới, để mà nó sẽ
+tái sử dụng được những cái lớp này
+
+Middleware functions are functions that
+have access to the request data, and the
+next middleware function in the
+application’s request-response cycle.
+
+• Execute any code.
+• Make changes to the request and the response
+  objects.
+• End the request-response cycle.
+• Call the next middleware function in the stack
+
+Filter => phối hợp để tạo ra kết quả cuối cùng có thể tái sử dụng
+
+*/
