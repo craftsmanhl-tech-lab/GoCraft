@@ -20,7 +20,7 @@ func Recover() gin.HandlerFunc {
 
 				appErr := common.ErrInternal(err.(error))
 				c.AbortWithStatusJSON(appErr.StatusCode, appErr)
-				// panic(err)
+				panic(err)
 				return
 			}
 		}()

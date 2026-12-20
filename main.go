@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"go-craftman/middleware"
 	"go-craftman/module/item/transport/ginitem"
 
 	"github.com/gin-gonic/gin"
@@ -88,8 +89,9 @@ func main() {
 	// service.Hàm đó
 
 	r := gin.Default()
+	r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
 	// now I write to api
-	v1 := r.Group("v1")
+	v1 := r.Group("/api/v1")
 	{
 		items := v1.Group("/items")
 		{
