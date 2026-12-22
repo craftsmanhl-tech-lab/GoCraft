@@ -8,6 +8,7 @@ import (
 
 	"go-craftman/middleware"
 	"go-craftman/module/item/transport/ginitem"
+	"go-craftman/module/upload"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -91,8 +92,12 @@ func main() {
 	r := gin.Default()
 	r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
 	// now I write to api
+
+	r.Static("/static", "./static")
+
 	v1 := r.Group("/api/v1")
 	{
+		v1.PUT("/upload", upload.Upload(db))
 		items := v1.Group("/items")
 		{
 			items.POST("", ginitem.CreateItem(db))
@@ -163,4 +168,11 @@ application’s request-response cycle.
 
 Filter => phối hợp để tạo ra kết quả cuối cùng có thể tái sử dụng
 
+CDN: nó cache ngay chỗ nào gần nhất
+content delivery network
+cache lên tren proxy cuối cùng luôn
+
+ví dụ: bạn có user ở mỹ thì nó sẽ lấy chỗ nào gần nhất
+Nó cache ở đó luôn rồi, nó ko cần phải chui về cái package của mình có lấy
+Việt Nam thì chạy qua server của singapore gần mình nhất
 */
