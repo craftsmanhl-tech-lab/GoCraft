@@ -75,6 +75,7 @@ type User struct {
 	Status    int      `json:"status" gorm:"column:status;"`
 }
 
+// token
 func (u *User) GetUserId() int {
 	return u.Id
 }
@@ -91,6 +92,7 @@ func (User) TableName() string {
 	return "users"
 }
 
+// // token
 type UserCreate struct {
 	common.SQLModel `json:",inline"`
 	Email           string `json:"email" gorm:"column:email;"`

@@ -95,6 +95,11 @@ func main() {
 	// service.Hàm đó
 	authStore := storage.NewSQLStore(db)
 	tokenProvider := jwt.NewTokenJWTProvider("jwt", systemSecret)
+	// middlewareAuth hiện tại đang dùng chung =>
+	// Vì khi mà createItem cần xác định userId nào tọa nên mình dùng ==> bắt buộc phải đi qua middleware
+	middlewareAuth := middleware.RequiredAuth(authStore, tokenProvider)
+
+	// Kết thúc middlewareAuth
 
 	r := gin.Default()
 	r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
@@ -106,9 +111,12 @@ func main() {
 	{
 		v1.PUT("/upload", upload.Upload(db))
 		v1.POST("/register", ginuser.Register(db))
-		v1.POST("/login", ginuser.Login(db, tokenProvider))                                      // Sửa hàm login secret lấy từ file .env
-		v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
-		items := v1.Group("/items")
+		v1.POST("/login", ginuser.Login(db, tokenProvider)) // Sửa hàm login secret lấy từ file .env
+		// v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
+		v1.GET("/profile", middlewareAuth, ginuser.Profile()) // đi qua middleware để check authorize
+
+		// tái sử dụng middle bên trên đi
+		items := v1.Group("/items", middlewareAuth)
 		{
 			items.POST("", ginitem.CreateItem(db))
 			items.GET("", ginitem.ListItem(db))

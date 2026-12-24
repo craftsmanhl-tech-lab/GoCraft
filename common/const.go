@@ -24,3 +24,17 @@ func (p TokenPayload) UserId() int {
 func (p TokenPayload) Role() string {
 	return p.URole
 }
+
+// Requester là 1 struct có nhiệm vụ lấy các thông tin từ token
+// Ở đây nghĩa là người thực hiện truy vấn đó
+type Requester interface {
+	GetUserId() int
+	GetEmail() string
+	GetRole() string
+}
+
+// Implement ở đâu user.go
+
+func IsAdmin(requester Requester) bool {
+	return requester.GetRole() == "admin" || requester.GetRole() == "mod"
+}

@@ -17,11 +17,12 @@ type ListItemStorage interface {
 }
 
 type listItemBiz struct {
-	store ListItemStorage
+	store     ListItemStorage
+	requester common.Requester
 }
 
-func NewListItemBiz(store ListItemStorage) *listItemBiz {
-	return &listItemBiz{store: store}
+func NewListItemBiz(store ListItemStorage, requester common.Requester) *listItemBiz {
+	return &listItemBiz{store: store, requester: requester}
 }
 
 func (biz *listItemBiz) ListItem(
@@ -29,7 +30,8 @@ func (biz *listItemBiz) ListItem(
 	filter *model.Filter,
 	paging *common.Paging,
 ) ([]model.TodoItem, error) {
-	data, err := biz.store.ListItem(ctx, filter, paging)
+	ctxStore := context.WithValue(ctx, common.CurrentUser, biz.requester)
+	data, err := biz.store.ListItem(ctxStore, filter, paging)
 	if err != nil {
 		return nil, err
 	}

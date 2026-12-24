@@ -17,6 +17,11 @@ func (s *sqlStore) ListItem(
 
 	db := s.db.WithContext(ctx).Where("status <> ?", "Deleted")
 
+	// Get items of requester only
+	// Thằng giúp tui mình lấy đúng những phần nào của mình thôi
+	// requester := ctx.Value(common.CurrentUser).(common.Requester) // ép kiểu
+	// db = db.Where("user_id = ?", requester.GetUserId())
+
 	if f := filter; f != nil {
 		if v := f.Status; v != "" {
 			db = db.Where("status = ?", v)
