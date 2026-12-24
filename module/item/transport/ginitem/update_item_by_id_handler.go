@@ -35,8 +35,10 @@ func UpdateItem(db *gorm.DB) func(c *gin.Context) {
 			return
 		}
 
+		requester := c.MustGet(common.CurrentUser).(common.Requester) // này chính là con trỏ
+
 		store := storage.NewSQLStore(db)
-		business := biz.NewUpdateItemBiz(store)
+		business := biz.NewUpdateItemBiz(store, requester)
 
 		if err := business.UpdateItemById(c.Request.Context(), id, &data); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
