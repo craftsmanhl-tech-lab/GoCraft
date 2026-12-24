@@ -40,6 +40,8 @@ flowchart LR
 | 4 | Chuẩn hóa lỗi với `AppError` | [04-error/01-appError.md](./04-error/01-appError.md) |
 | 5 | `defer`, `panic`, `recover` và Gin middleware | [05-middleware/01-panicRecoverMiddleware.md](./05-middleware/01-panicRecoverMiddleware.md) |
 | 6 | Upload ảnh lên server (lưu local) | [06-updateImageLocal/01-uploadImageLocal.md](./06-updateImageLocal/01-uploadImageLocal.md) |
+| 7.1 | Authentication: session, cookie, JWT | [07-authentication/01-authentication.md](./07-authentication/01-authentication.md) |
+| 7.2 | Middleware xác thực, `Requester` và phân quyền | [07-authentication/02-authorizeRequester.md](./07-authentication/02-authorizeRequester.md) |
 
 Các API còn lại (xem chi tiết, sửa, xóa) là **bài tập** ở cuối bài 3.2. Đáp án nằm sẵn trong source của repo.
 
