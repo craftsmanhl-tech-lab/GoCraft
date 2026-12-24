@@ -39,6 +39,7 @@ flowchart LR
 | 3.2 | API danh sách: phân trang + lọc (`GET`) | [03-crud/02-listItemPagingFilter.md](./03-crud/02-listItemPagingFilter.md) |
 | 4 | Chuẩn hóa lỗi với `AppError` | [04-error/01-appError.md](./04-error/01-appError.md) |
 | 5 | `defer`, `panic`, `recover` và Gin middleware | [05-middleware/01-panicRecoverMiddleware.md](./05-middleware/01-panicRecoverMiddleware.md) |
+| 6 | Upload ảnh lên server (lưu local) | [06-updateImageLocal/01-uploadImageLocal.md](./06-updateImageLocal/01-uploadImageLocal.md) |
 
 Các API còn lại (xem chi tiết, sửa, xóa) là **bài tập** ở cuối bài 3.2. Đáp án nằm sẵn trong source của repo.
 

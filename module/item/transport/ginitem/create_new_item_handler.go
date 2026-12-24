@@ -33,6 +33,9 @@ func CreateItem(db *gorm.DB) func(c *gin.Context) {
 			return
 		}
 
+		requester := c.MustGet(common.CurrentUser).(common.Requester) // này chính là con trỏ
+		itemData.UserId = requester.GetUserId()
+
 		store := storage.NewSQLStore(db)
 		business := biz.NewCreateItemBiz(store)
 
