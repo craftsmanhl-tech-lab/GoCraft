@@ -15,8 +15,8 @@ type jwtProvider struct {
 	secret string
 }
 
-func NewTokenJWTProvider(prefix string) *jwtProvider {
-	return &jwtProvider{prefix: prefix}
+func NewTokenJWTProvider(prefix string, secret string) *jwtProvider {
+	return &jwtProvider{prefix: prefix, secret: secret}
 }
 
 type myClaims struct {

@@ -100,6 +100,7 @@ func main() {
 	{
 		v1.PUT("/upload", upload.Upload(db))
 		v1.POST("/register", ginuser.Register(db))
+		v1.POST("/login", ginuser.Login(db))
 		items := v1.Group("/items")
 		{
 			items.POST("", ginitem.CreateItem(db))
