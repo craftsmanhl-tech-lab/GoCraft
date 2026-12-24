@@ -9,6 +9,7 @@ import (
 	"go-craftman/middleware"
 	"go-craftman/module/item/transport/ginitem"
 	"go-craftman/module/upload"
+	"go-craftman/module/user/transport/ginuser"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -98,6 +99,7 @@ func main() {
 	v1 := r.Group("/api/v1")
 	{
 		v1.PUT("/upload", upload.Upload(db))
+		v1.POST("/register", ginuser.Register(db))
 		items := v1.Group("/items")
 		{
 			items.POST("", ginitem.CreateItem(db))
