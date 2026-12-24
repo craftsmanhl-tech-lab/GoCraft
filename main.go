@@ -6,9 +6,11 @@ import (
 	"os"
 	"time"
 
+	"go-craftman/component/tokenprovider/jwt"
 	"go-craftman/middleware"
 	"go-craftman/module/item/transport/ginitem"
 	"go-craftman/module/upload"
+	"go-craftman/module/user/storage"
 	"go-craftman/module/user/transport/ginuser"
 
 	"github.com/gin-gonic/gin"
@@ -78,6 +80,8 @@ func main() {
 	// dsn := "root:MyStrongPassword@123@tcp(127.0.0.1:3309)/todo_db?charset=utf8mb4&parseTime=True&loc=Local"
 	_ = godotenv.Load()
 	dsn := os.Getenv("DB_CONN")
+	systemSecret := os.Getenv("JWT_SECRET")
+
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		log.Fatal(err)
@@ -89,6 +93,8 @@ func main() {
 
 	/////////////////////////////////////////////////////
 	// service.Hàm đó
+	authStore := storage.NewSQLStore(db)
+	tokenProvider := jwt.NewTokenJWTProvider("jwt", systemSecret)
 
 	r := gin.Default()
 	r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
@@ -100,7 +106,8 @@ func main() {
 	{
 		v1.PUT("/upload", upload.Upload(db))
 		v1.POST("/register", ginuser.Register(db))
-		v1.POST("/login", ginuser.Login(db))
+		v1.POST("/login", ginuser.Login(db, tokenProvider))                                      // Sửa hàm login secret lấy từ file .env
+		v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
 		items := v1.Group("/items")
 		{
 			items.POST("", ginitem.CreateItem(db))
