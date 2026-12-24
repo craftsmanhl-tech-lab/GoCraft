@@ -18,10 +18,12 @@ const (
 	EntityName = "Item"
 )
 
+// Thằng này dùng cho những phần nào dùng GET
 type TodoItem struct {
 	// tag_name
 	common.SQLModel
 	Title       string        `json:"title" gorm:"column:title;"`
+	UserId      int           `json:"user_id" gorm:"column:user_id;"`
 	Description string        `json:"description" gorm:"column:description;"`
 	Status      string        `json:"status" gorm:"column:status;"`
 	Image       *common.Image `json:"image" orm:"column:image"`
@@ -43,6 +45,7 @@ func (i *TodoItemCreation) Validate() error {
 // CREATE
 type TodoItemCreation struct {
 	Id          int           `json:"id" gorm:"column:id;"`
+	UserId      int           `json:"-" gorm:"column:user_id;"` //-: nghĩa là user ko đc phép định nghĩa
 	Title       string        `json:"title" gorm:"column:title;"`
 	Description string        `json:"description" gorm:"column:description;"`
 	Image       *common.Image `json:"image" orm:"column:image"`
