@@ -23,14 +23,25 @@ type TodoItem struct {
 	// tag_name
 	common.SQLModel
 	Title       string        `json:"title" gorm:"column:title;"`
-	UserId      int           `json:"user_id" gorm:"column:user_id;"`
+	UserId      int           `json:"-" gorm:"column:user_id;"`
 	Description string        `json:"description" gorm:"column:description;"`
 	Status      string        `json:"status" gorm:"column:status;"`
-	Image       *common.Image `json:"image" orm:"column:image"`
+	Image       *common.Image `json:"image" gorm:"column:image"`
+	// User        *usermodel.User `json:"user" gorm:`
+	// Owner *usermodel.User `json:"owner" gorm:"foreignKey:UserId;"`
+	Owner *common.SimpleUser `json:"owner" gorm:"foreignKey:UserId;"`
 }
 
 func (TodoItem) TableName() string {
 	return "todo_items"
+}
+
+func (i *TodoItem) Mask() {
+	i.SQLModel.Mask(common.DbTypeItem)
+
+	if v := i.Owner; v != nil {
+		v.Mask()
+	}
 }
 
 func (i *TodoItemCreation) Validate() error {
