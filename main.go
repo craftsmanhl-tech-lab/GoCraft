@@ -124,6 +124,7 @@ func main() {
 			// items.PUT("")
 			items.PATCH("/:id", ginitem.UpdateItem(db))
 			items.DELETE("/:id", ginitem.DeleteItem(db))
+			items.GET("/me", ginitem.GetMyListItem(db))
 		}
 	}
 
