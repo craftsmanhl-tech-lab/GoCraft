@@ -43,7 +43,7 @@ func ListItem(db *gorm.DB) func(*gin.Context) {
 			common.Paging
 			model.Filter
 		}
-
+		// app.MainDb(), app.RedisConnection()
 		if err := c.ShouldBind(&queryString); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"error": err.Error(),
@@ -75,3 +75,6 @@ func ListItem(db *gorm.DB) func(*gin.Context) {
 		c.JSON(http.StatusOK, common.NewSuccessResponse(result, queryString.Paging, queryString.Filter))
 	}
 }
+
+// go build -o app
+// ./app cronbjob get_x
