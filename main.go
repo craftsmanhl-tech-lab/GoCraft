@@ -1,22 +1,9 @@
 package main
 
 import (
-	"log"
-	"net/http"
-	"os"
 	"time"
 
-	"go-craftman/component/tokenprovider/jwt"
-	"go-craftman/middleware"
-	"go-craftman/module/item/transport/ginitem"
-	"go-craftman/module/upload"
-	"go-craftman/module/user/storage"
-	"go-craftman/module/user/transport/ginuser"
-
-	"github.com/gin-gonic/gin"
-	"github.com/joho/godotenv"
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
+	"go-craftman/cmd"
 )
 
 type TodoItem struct {
@@ -78,66 +65,66 @@ func (p *Paging) Process() {
 func main() {
 	// ORM
 	// dsn := "root:MyStrongPassword@123@tcp(127.0.0.1:3309)/todo_db?charset=utf8mb4&parseTime=True&loc=Local"
-	_ = godotenv.Load()
-	dsn := os.Getenv("DB_CONN")
-	systemSecret := os.Getenv("JWT_SECRET")
+	// _ = godotenv.Load()
+	// dsn := os.Getenv("DB_CONN")
+	// systemSecret := os.Getenv("JWT_SECRET")
 
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	if err != nil {
-		log.Fatal(err)
-	}
+	// db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	// if err != nil {
+	// 	log.Fatal(err)
+	// }
 
-	db = db.Debug()
+	// db = db.Debug()
 
-	log.Println("DB Connection:", db)
+	// log.Println("DB Connection:", db)
 
 	/////////////////////////////////////////////////////
 	// service.Hàm đó
-	authStore := storage.NewSQLStore(db)
-	tokenProvider := jwt.NewTokenJWTProvider("jwt", systemSecret)
+	// authStore := storage.NewSQLStore(db)
+	// tokenProvider := jwt.NewTokenJWTProvider("jwt", systemSecret)
 	// middlewareAuth hiện tại đang dùng chung =>
 	// Vì khi mà createItem cần xác định userId nào tọa nên mình dùng ==> bắt buộc phải đi qua middleware
-	middlewareAuth := middleware.RequiredAuth(authStore, tokenProvider)
+	// middlewareAuth := middleware.RequiredAuth(authStore, tokenProvider)
 
 	// Kết thúc middlewareAuth
 
-	r := gin.Default()
-	r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
+	// r := gin.Default()
+	// r.Use(middleware.Recover()) // tác động xuống toàn bộ tất cả apis // Global
 	// now I write to api
 
-	r.Static("/static", "./static")
+	// r.Static("/static", "./static")
 
-	v1 := r.Group("/api/v1")
-	{
-		v1.PUT("/upload", upload.Upload(db))
-		v1.POST("/register", ginuser.Register(db))
-		v1.POST("/login", ginuser.Login(db, tokenProvider)) // Sửa hàm login secret lấy từ file .env
-		// v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
-		v1.GET("/profile", middlewareAuth, ginuser.Profile()) // đi qua middleware để check authorize
+	// v1 := r.Group("/api/v1")
+	// {
+	// 	v1.PUT("/upload", upload.Upload(db))
+	// 	v1.POST("/register", ginuser.Register(db))
+	// 	v1.POST("/login", ginuser.Login(db, tokenProvider)) // Sửa hàm login secret lấy từ file .env
+	// 	// v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
+	// 	v1.GET("/profile", middlewareAuth, ginuser.Profile()) // đi qua middleware để check authorize
 
-		// tái sử dụng middle bên trên đi
-		items := v1.Group("/items", middlewareAuth)
-		{
-			items.POST("", ginitem.CreateItem(db))
-			items.GET("", ginitem.ListItem(db))
-			items.GET("/:id", ginitem.GetItem(db))
-			// items.PUT("")
-			items.PATCH("/:id", ginitem.UpdateItem(db))
-			items.DELETE("/:id", ginitem.DeleteItem(db))
-			items.GET("/me", ginitem.GetMyListItem(db))
-		}
-	}
+	// 	// tái sử dụng middle bên trên đi
+	// 	items := v1.Group("/items", middlewareAuth)
+	// 	{
+	// 		items.POST("", ginitem.CreateItem(db))
+	// 		items.GET("", ginitem.ListItem(db))
+	// 		items.GET("/:id", ginitem.GetItem(db))
+	// 		// items.PUT("")
+	// 		items.PATCH("/:id", ginitem.UpdateItem(db))
+	// 		items.DELETE("/:id", ginitem.DeleteItem(db))
+	// 		items.GET("/me", ginitem.GetMyListItem(db))
+	// 	}
+	// }
 
-	r.GET("/ping", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"message": "pong"})
-	})
+	// r.GET("/ping", func(c *gin.Context) {
+	// 	c.JSON(http.StatusOK, gin.H{"message": "pong"})
+	// })
 
 	// r.Run(":8080")
 
 	// fix warning in main
-	if err := r.Run(":8080"); err != nil {
-		log.Fatal(err)
-	}
+	// if err := r.Run(":8080"); err != nil {
+	// 	log.Fatal(err)
+	// }
 
 	/*
 		RESTfull API:
@@ -152,6 +139,9 @@ func main() {
 	//go get -u gorm.io/gorm@xx.xx.xx => map to version want to install
 	//go get -u gorm.io/driver/mysql
 	//mapping .env go get github.com/joho/godotenv
+
+	// dùng service của cmd
+	cmd.Execute()
 }
 
 // Strategy design pattern
