@@ -1,0 +1,103 @@
+package cmd
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+
+	"go-craftman/common"
+	"go-craftman/component/tokenprovider/jwt"
+	"go-craftman/middleware"
+	"go-craftman/module/item/transport/ginitem"
+	"go-craftman/module/upload"
+	userstorage "go-craftman/module/user/storage"
+	"go-craftman/module/user/transport/ginuser"
+
+	"go-craftman/plugin/storage/sdkgorm"
+
+	goservice "github.com/200Lab-Education/go-sdk"
+	"github.com/gin-gonic/gin"
+	"github.com/spf13/cobra"
+	"gorm.io/gorm"
+)
+
+func newService() goservice.Service {
+	service := goservice.New(
+		goservice.WithName("social-todo-list"),
+		goservice.WithVersion("1.0.0"),
+		goservice.WithInitRunnable(sdkgorm.NewGormDB("main", common.PluginDBMain)),
+	)
+
+	return service
+}
+
+var rootCmd = &cobra.Command{
+	Use:   "app",
+	Short: "Start social TODO service",
+	Run: func(cmd *cobra.Command, args []string) {
+		service := newService()
+		systemSecret := os.Getenv("JWT_SECRET")
+
+		serviceLogger := service.Logger("service")
+
+		if err := service.Init(); err != nil {
+			serviceLogger.Fatalln(err)
+		}
+
+		service.HTTPServer().AddHandler(func(engine *gin.Engine) {
+			engine.Use(middleware.Recover())
+
+			// Lấy đò chơi ra từ service
+			db := service.MustGet(common.PluginDBMain).(*gorm.DB)
+
+			// service.Hàm đó
+			authStore := userstorage.NewSQLStore(db)
+			tokenProvider := jwt.NewTokenJWTProvider("jwt", systemSecret)
+			// middlewareAuth hiện tại đang dùng chung =>
+			// Vì khi mà createItem cần xác định userId nào tọa nên mình dùng ==> bắt buộc phải đi qua middleware
+			middlewareAuth := middleware.RequiredAuth(authStore, tokenProvider)
+
+			v1 := engine.Group("/api/v1")
+			{
+				v1.PUT("/upload", upload.Upload(db))
+				v1.POST("/register", ginuser.Register(db))
+				v1.POST("/login", ginuser.Login(db, tokenProvider)) // Sửa hàm login secret lấy từ file .env
+				// v1.GET("/profile", middleware.RequiredAuth(authStore, tokenProvider), ginuser.Profile()) // đi qua middleware để check authorize
+				v1.GET("/profile", middlewareAuth, ginuser.Profile()) // đi qua middleware để check authorize
+
+				// tái sử dụng middle bên trên đi
+				items := v1.Group("/items", middlewareAuth)
+				{
+					items.POST("", ginitem.CreateItem(db))
+					items.GET("", ginitem.ListItem(db))
+					items.GET("/:id", ginitem.GetItem(db))
+					// items.PUT("")
+					items.PATCH("/:id", ginitem.UpdateItem(db))
+					items.DELETE("/:id", ginitem.DeleteItem(db))
+					items.GET("/me", ginitem.GetMyListItem(db))
+				}
+			}
+
+			engine.GET("/ping", func(c *gin.Context) {
+				c.JSON(http.StatusOK, gin.H{"message": "pong"})
+			})
+		})
+		if err := service.Start(); err != nil {
+			serviceLogger.Fatalln(err)
+		}
+	},
+}
+
+func Execute() {
+	// TransAddPoint outenv as a sub command
+	rootCmd.AddCommand(outEnvCmd)
+	// rootCmd.AddCommand(cronjob)
+
+	// rootCmd.AddCommand(startSubUserLikedRestaurantCmd)
+	// rootCmd.AddCommand(startSubUserDislikedRestaurantCmd)
+
+	if err := rootCmd.Execute(); err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+}

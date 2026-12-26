@@ -734,3 +734,4 @@ FodyWeavers.xsd
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,visualbasic,visualstudio,intellij+all,intellij,goland+all,go,archlinuxpackages
 .env
 .env.local
+/app
