@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 
@@ -12,7 +13,9 @@ import (
 	"go-craftman/module/upload"
 	userstorage "go-craftman/module/user/storage"
 	"go-craftman/module/user/transport/ginuser"
+	ginuserLikeItem "go-craftman/module/userlikeitem/transport/gin"
 
+	"go-craftman/plugin/simple"
 	"go-craftman/plugin/storage/sdkgorm"
 
 	goservice "github.com/200Lab-Education/go-sdk"
@@ -26,6 +29,7 @@ func newService() goservice.Service {
 		goservice.WithName("social-todo-list"),
 		goservice.WithVersion("1.0.0"),
 		goservice.WithInitRunnable(sdkgorm.NewGormDB("main", common.PluginDBMain)),
+		goservice.WithInitRunnable(simple.NewSimplePlugin("simple")),
 	)
 
 	return service
@@ -49,6 +53,16 @@ var rootCmd = &cobra.Command{
 
 			// Lấy đò chơi ra từ service
 			db := service.MustGet(common.PluginDBMain).(*gorm.DB)
+
+			type CanGetValue interface {
+				GetValue() string
+			}
+
+			// service.MustGet("simple").(interface {
+			// 	GetValue() string
+			// }).GetValue()
+
+			log.Println(service.MustGet("simple").(CanGetValue).GetValue())
 
 			// service.Hàm đó
 			authStore := userstorage.NewSQLStore(db)
@@ -75,6 +89,10 @@ var rootCmd = &cobra.Command{
 					items.PATCH("/:id", ginitem.UpdateItem(db))
 					items.DELETE("/:id", ginitem.DeleteItem(db))
 					items.GET("/me", ginitem.GetMyListItem(db))
+					items.POST("/:id/like", ginuserLikeItem.LikeItem(service))
+					items.DELETE("/:id/unlike", ginuserLikeItem.UnLikeItem(service))
+					items.GET("/:id/liked-users", ginuserLikeItem.ListUserLiked(service))
+
 				}
 			}
 

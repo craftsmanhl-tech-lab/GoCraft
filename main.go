@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
+	"log"
 	"time"
 
 	"go-craftman/cmd"
+	// "go-craftman/cmd" // mở lại khi dùng cmd.Execute()
 )
 
 type TodoItem struct {
@@ -142,6 +145,77 @@ func main() {
 
 	// dùng service của cmd
 	cmd.Execute()
+
+	/// DEMO TIMEOUT CONTEXT
+
+	// Context gốc: rỗng, không chứa value nào, không có cha.
+	// rootCtx := context.Background()
+
+	// ctx ( ctx ( ctx ( ctx)))
+	// WithValue KHÔNG sửa context cũ, mà tạo context mới bọc bên ngoài context cha.
+	// Mỗi context do WithValue tạo ra chỉ giữ đúng 1 cặp key/value và 1 tham chiếu tới cha:
+	//
+	//	ctx2{b: "bar"} -> ctx1{a: "foo"} -> rootCtx{}
+	//
+	// Value(key) tìm từ context hiện tại, không khớp key thì đi ngược lên cha,
+	// tới tận gốc vẫn không thấy thì trả về nil.
+	// ctx1 := context.WithValue(rootCtx, "a", "foo")
+
+	// // ctx1 giữ sẵn key "a" => khớp ngay, trả về "foo".
+	// ctx1.Value("a") // foo
+
+	// // ctx2 bọc ctx1, nên đọc được cả value của ctx1.
+	// ctx2 := context.WithValue(ctx1, "b", "bar")
+
+	// // ctx2 chỉ giữ key "b", không khớp "a" => hỏi lên cha là ctx1 => "foo".
+	// ctx2.Value("a") // foo
+	// // ctx2 giữ sẵn key "b" => trả về "bar" ngay, không cần hỏi cha.
+	// ctx2.Value("b") // bar
+
+	// Chỉ tìm từ con lên cha, không có chiều ngược lại:
+	// ctx1.Value("b") sẽ là nil, vì ctx1 không biết gì về ctx2.
+	//
+	// Lưu ý: code thật nên dùng kiểu riêng làm key (vd: type ctxKey string)
+	// thay vì string thuần, để các package không vô tình trùng key của nhau.
+	// context là gì = ngữ cảnh
+
+	// Dùng := vì ctx3 và cancel là biến mới. Không bỏ cancel bằng _,
+	// phải gọi nó để giải phóng tài nguyên của context.
+	// ctx3, cancelFn := context.WithCancel(ctx2)
+
+	// go func() {
+	// 	time.Sleep(time.Second * 2)
+	// 	cancelFn()
+	// }()
+
+	// rsChan := doSomething(ctx3)
+	// <-rsChan
+
+	// log.Println("Done")
+}
+
+func doSomething(ctx context.Context) <-chan bool {
+	ch := make(chan bool)
+
+	go func() {
+		// defer phải nằm TRONG goroutine: chạy khi goroutine kết thúc.
+		// Nếu đặt ngoài, ch <- true chặn doSomething trước khi kịp trả ch về cho main.
+		defer func() {
+			ch <- true
+		}()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				log.Println("Do something")
+				time.Sleep(time.Second)
+			}
+		}
+	}()
+
+	return ch
 }
 
 // Strategy design pattern
