@@ -13,6 +13,7 @@ import (
 	"go-craftman/module/upload"
 	userstorage "go-craftman/module/user/storage"
 	"go-craftman/module/user/transport/ginuser"
+	ginuserLikeItem "go-craftman/module/userlikeitem/transport/gin"
 
 	"go-craftman/plugin/simple"
 	"go-craftman/plugin/storage/sdkgorm"
@@ -88,6 +89,10 @@ var rootCmd = &cobra.Command{
 					items.PATCH("/:id", ginitem.UpdateItem(db))
 					items.DELETE("/:id", ginitem.DeleteItem(db))
 					items.GET("/me", ginitem.GetMyListItem(db))
+					items.POST("/:id/like", ginuserLikeItem.LikeItem(service))
+					items.DELETE("/:id/unlike", ginuserLikeItem.UnLikeItem(service))
+					items.GET("/:id/liked-users", ginuserLikeItem.ListUserLiked(service))
+
 				}
 			}
 
