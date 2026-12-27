@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"time"
+
+	"go-craftman/cmd"
 	// "go-craftman/cmd" // mở lại khi dùng cmd.Execute()
 )
 
@@ -142,12 +144,12 @@ func main() {
 	//mapping .env go get github.com/joho/godotenv
 
 	// dùng service của cmd
-	// cmd.Execute()
+	cmd.Execute()
 
 	/// DEMO TIMEOUT CONTEXT
 
 	// Context gốc: rỗng, không chứa value nào, không có cha.
-	rootCtx := context.Background()
+	// rootCtx := context.Background()
 
 	// ctx ( ctx ( ctx ( ctx)))
 	// WithValue KHÔNG sửa context cũ, mà tạo context mới bọc bên ngoài context cha.
@@ -157,18 +159,18 @@ func main() {
 	//
 	// Value(key) tìm từ context hiện tại, không khớp key thì đi ngược lên cha,
 	// tới tận gốc vẫn không thấy thì trả về nil.
-	ctx1 := context.WithValue(rootCtx, "a", "foo")
+	// ctx1 := context.WithValue(rootCtx, "a", "foo")
 
-	// ctx1 giữ sẵn key "a" => khớp ngay, trả về "foo".
-	ctx1.Value("a") // foo
+	// // ctx1 giữ sẵn key "a" => khớp ngay, trả về "foo".
+	// ctx1.Value("a") // foo
 
-	// ctx2 bọc ctx1, nên đọc được cả value của ctx1.
-	ctx2 := context.WithValue(ctx1, "b", "bar")
+	// // ctx2 bọc ctx1, nên đọc được cả value của ctx1.
+	// ctx2 := context.WithValue(ctx1, "b", "bar")
 
-	// ctx2 chỉ giữ key "b", không khớp "a" => hỏi lên cha là ctx1 => "foo".
-	ctx2.Value("a") // foo
-	// ctx2 giữ sẵn key "b" => trả về "bar" ngay, không cần hỏi cha.
-	ctx2.Value("b") // bar
+	// // ctx2 chỉ giữ key "b", không khớp "a" => hỏi lên cha là ctx1 => "foo".
+	// ctx2.Value("a") // foo
+	// // ctx2 giữ sẵn key "b" => trả về "bar" ngay, không cần hỏi cha.
+	// ctx2.Value("b") // bar
 
 	// Chỉ tìm từ con lên cha, không có chiều ngược lại:
 	// ctx1.Value("b") sẽ là nil, vì ctx1 không biết gì về ctx2.
@@ -179,17 +181,17 @@ func main() {
 
 	// Dùng := vì ctx3 và cancel là biến mới. Không bỏ cancel bằng _,
 	// phải gọi nó để giải phóng tài nguyên của context.
-	ctx3, cancelFn := context.WithCancel(ctx2)
+	// ctx3, cancelFn := context.WithCancel(ctx2)
 
-	go func() {
-		time.Sleep(time.Second * 2)
-		cancelFn()
-	}()
+	// go func() {
+	// 	time.Sleep(time.Second * 2)
+	// 	cancelFn()
+	// }()
 
-	rsChan := doSomething(ctx3)
-	<-rsChan
+	// rsChan := doSomething(ctx3)
+	// <-rsChan
 
-	log.Println("Done")
+	// log.Println("Done")
 }
 
 func doSomething(ctx context.Context) <-chan bool {
