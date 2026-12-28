@@ -109,6 +109,7 @@ var rootCmd = &cobra.Command{
 func Execute() {
 	// TransAddPoint outenv as a sub command
 	rootCmd.AddCommand(outEnvCmd)
+	rootCmd.AddCommand(cronDemoCmd)
 	// rootCmd.AddCommand(cronjob)
 
 	// rootCmd.AddCommand(startSubUserLikedRestaurantCmd)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go-craftman/common"
+	itemstorage "go-craftman/module/item/storage"
 	"go-craftman/module/userlikeitem/biz"
 	"go-craftman/module/userlikeitem/model"
 	"go-craftman/module/userlikeitem/storage"
@@ -27,7 +28,8 @@ func LikeItem(serviceCtx goservice.ServiceContext) gin.HandlerFunc {
 		now := time.Now().UTC()
 
 		store := storage.NewSQLStore(db)
-		business := biz.NewUserLikeItemBiz(store)
+		itemStore := itemstorage.NewSQLStore(db)
+		business := biz.NewUserLikeItemBiz(store, itemStore)
 
 		if err := business.LikeItem(c.Request.Context(), &model.Like{
 			UserId:    requester.GetUserId(),
