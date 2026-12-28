@@ -29,7 +29,8 @@ type TodoItem struct {
 	Image       *common.Image `json:"image" gorm:"column:image"`
 	// User        *usermodel.User `json:"user" gorm:`
 	// Owner *usermodel.User `json:"owner" gorm:"foreignKey:UserId;"`
-	Owner *common.SimpleUser `json:"owner" gorm:"foreignKey:UserId;"`
+	LikeCount int                `json:"liked_count" gorm:"-"`
+	Owner     *common.SimpleUser `json:"owner" gorm:"foreignKey:UserId;"`
 }
 
 func (TodoItem) TableName() string {

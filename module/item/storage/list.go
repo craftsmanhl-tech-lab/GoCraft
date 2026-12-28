@@ -36,13 +36,31 @@ func (s *sqlStore) ListItem(
 		db = db.Preload(moreKeys[i])
 	}
 
+	if v := paging.FakeCursor; v != "" {
+		uid, err := common.FromBase58(v)
+		if err != nil {
+			return nil, common.ErrDB(err)
+		}
+		db = db.Where("id < ?", uid.GetLocalID())
+	} else {
+		db = db.Offset((paging.Page - 1) * paging.Limit)
+	}
+
 	// db = db.Preload("Owner")
 	if err := db.Select("*").Order("id desc").
-		Offset((paging.Page - 1) * paging.Limit).
+		Order("id desc").
 		Limit(paging.Limit).
 		Find(&result).Error; err != nil {
-		return nil, err
+		return nil, common.ErrDB(err)
+	}
+
+	if len(result) > 0 {
+		result[len(result)-1].Mask()
+		paging.NextCursor = result[len(result)-1].FakeId.String()
 	}
 
 	return result, nil
 }
+
+// phân trang seeking dùng cho phân trang cho các đoạn giống như chat
+// nhìn vào thì có thể thấy đc tất cả các lịch sử luôn
