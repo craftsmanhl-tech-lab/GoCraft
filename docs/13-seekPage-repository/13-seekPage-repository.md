@@ -684,6 +684,74 @@ Phải có `as \`count\`` để khớp `gorm:"column:count"`. Thiếu nó thì `
 
 Chạy thử với DB local, `limit=3`: item 15 có `liked_count` 2, item 14 và 5 có 0.
 
+## Lưu số like vào cột `liked_count`
+
+Đếm `user_like_items` mỗi lần lấy danh sách sẽ chậm dần khi bảng like lớn. Cách khác là lưu sẵn số like trong `todo_items.liked_count` và cập nhật mỗi khi like hoặc unlike.
+
+### Thêm cột
+
+Chạy script [add_liked_count_to_todo_items.sql](../../db/add_liked_count_to_todo_items.sql) một lần. Script thêm cột và tính số like cho dữ liệu cũ.
+
+### Like và unlike
+
+```mermaid
+flowchart TD
+    A[POST like] --> B[INSERT user_like_items]
+    B --> C[Trả response]
+    B -.goroutine.-> D[liked_count + 1]
+```
+
+Unlike làm tương tự: xóa dòng like rồi `liked_count - 1`.
+
+`userlikeitem/biz/user_like_item.go`:
+
+```go
+if err := biz.store.Create(ctx, data); err != nil {
+	return model.ErrCannotLikeItem(err)
+}
+
+go func() {
+	defer common.Recovery()
+
+	if err := biz.itemStore.IncreaseLikeCount(ctx, data.ItemId); err != nil {
+		log.Println(err)
+	}
+}()
+```
+
+`item/storage/update.go` cộng ngay trong SQL, nên hai request cùng lúc không ghi đè nhau:
+
+```go
+db.Table(model.TodoItem{}.TableName()).Where("id = ?", id).
+	Update("liked_count", gorm.Expr("liked_count + ?", 1))
+```
+
+`biz` chỉ biết interface `IncreaseItemStorage` (hoặc `DecreaseItemStorage`). Handler truyền storage của module `item` vào.
+
+### Điểm cần lưu ý
+
+- Like thành công dù cập nhật đếm bị lỗi. Lỗi chỉ được ghi log, nên `liked_count` có thể lệch.
+- Server tắt trước khi goroutine chạy xong thì mất lần cập nhật đó.
+- `ctx` của request bị hủy sau khi trả response. Hiện storage không dùng `ctx`; nếu thêm `WithContext(ctx)` thì phải truyền `context.WithoutCancel(ctx)`.
+- API danh sách vẫn đếm từ `user_like_items`, chưa đọc cột `liked_count`.
+
+### Đếm lại định kỳ
+
+Khi số đếm bị lệch, một cron job có thể tính lại toàn bộ:
+
+```sql
+UPDATE todo_items ti
+LEFT JOIN (
+    SELECT item_id, COUNT(*) AS `count`
+    FROM user_like_items
+    GROUP BY item_id
+) c ON c.item_id = ti.id
+SET ti.liked_count = COALESCE(c.`count`, 0),
+    ti.updated_at = ti.updated_at;
+```
+
+`LEFT JOIN` để item không còn like nào được đưa về 0. Lệnh `go run . demo` (`cmd/cron_demo.go`) mới chỉ kết nối DB, chưa chạy câu lệnh này.
+
 ## Phụ lục: Prompt tạo hình minh họa
 
 Dựa trên hai hình tham khảo trong thư mục này. Copy nguyên khối vào công cụ tạo ảnh.
