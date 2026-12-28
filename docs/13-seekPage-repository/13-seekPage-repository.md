@@ -147,6 +147,77 @@ if hasMore {
 }
 ```
 
+### Code seek trong project
+
+`GET /api/v1/items` dùng seek khi có `cursor`, dùng offset khi không có.
+
+`common/paging.go`: thêm 2 field cho cursor.
+
+```go
+type Paging struct {
+	Page       int    `json:"page" form:"page"`
+	Limit      int    `json:"limit" form:"limit"`
+	Total      int64  `json:"total" form:"-"`
+	FakeCursor string `json:"cursor" form:"cursor"` // client gửi lên
+	NextCursor string `json:"next_cursor"`          // server trả về
+}
+```
+
+`module/item/storage/list.go`, phần sau khi đã lọc và `Count`:
+
+```go
+// 1. Chọn điểm bắt đầu
+if v := paging.FakeCursor; v != "" {
+	uid, err := common.FromBase58(v) // giải mã id giả thành id thật
+	if err != nil {
+		return nil, common.ErrDB(err)
+	}
+	db = db.Where("id < ?", uid.GetLocalID()) // seek
+} else {
+	db = db.Offset((paging.Page - 1) * paging.Limit) // offset theo page
+}
+
+// 2. Query chung. Không gọi Offset ở đây, nếu không cursor vẫn bị bỏ dòng
+if err := db.Select("*").Order("id desc").
+	Limit(paging.Limit).
+	Find(&result).Error; err != nil {
+	return nil, common.ErrDB(err)
+}
+
+// 3. Mốc cho trang sau là id của dòng cuối
+if len(result) > 0 {
+	result[len(result)-1].Mask()
+	paging.NextCursor = result[len(result)-1].FakeId.String()
+}
+```
+
+Quy tắc của style này:
+
+- Cột trong `WHERE` phải khớp cột trong `ORDER BY`: `id < ?` đi với `id desc`.
+- Client chỉ thấy id đã mã hóa. Lấy `next_cursor` của response làm `cursor` của request sau.
+- Dừng khi `next_cursor` rỗng.
+
+Chạy thử với 6 item, `limit=3` (gọi hàm `ListItem` vào DB local):
+
+| Request | `cursor` | id trả về | `next_cursor` |
+|---|---|---|---|
+| 1 | rỗng | 15, 14, 5 | id 5 |
+| 2 | id 5 | 4, 3, 2 | id 2 |
+| 3 | id 2 | không có | rỗng |
+
+Kết quả test API của request 3, gửi `cursor` của id cuối cùng:
+
+![Test API: hết dữ liệu, data rỗng và next_cursor rỗng](image%20copy%202.png)
+
+- `data` rỗng và `next_cursor` rỗng: đã đến trang cuối, client dừng.
+- `total` vẫn là 6 vì đếm toàn bộ item, không phụ thuộc cursor.
+- `limit` là 1 vì request không gửi `limit`.
+
+Lỗi hay gặp khi gọi API:
+
+- Gõ `cusor` thay vì `cursor`: server bỏ qua, response có `"cursor": ""`.
+- Không gửi `limit`: `Process()` đặt `limit` bằng 1.
+
 ### Ưu điểm
 
 - **Dữ liệu lớn:** có index phù hợp thì trang 1 và trang 10.000 nhanh gần như nhau.
@@ -551,6 +622,67 @@ GET https://api.x.com/2/users/USER_ID/tweets?max_results=10&start_time=2026-01-0
 - [Shopify Engineering: Relative cursors](https://shopify.engineering/pagination-relative-cursors)
 
 ---
+
+## Tầng Repository
+
+`biz` không gọi `storage` trực tiếp nữa mà gọi `repository`. Repository ghép dữ liệu từ nhiều storage: ở đây là item và số like.
+
+![Kiến trúc: handler, biz, repository và 2 storage](repository-architecture.png)
+
+Bản chỉnh sửa được: [repository-architecture.excalidraw](repository-architecture.excalidraw).
+
+| Tầng | File (trong `module/`) | Việc làm |
+|---|---|---|
+| Transport | `item/transport/ginitem/list_item_handler.go` | tạo storage, repository, biz |
+| Biz | `item/biz/list_item.go` | luật nghiệp vụ, chỉ biết `ListItemRepository` |
+| Repository | `item/repository/list_item.go` | lấy item rồi gắn số like |
+| Storage | `item/storage/list.go` | query `todo_items`, seek hoặc offset |
+| Storage | `userlikeitem/storage/list_user..go` | `GetItemLikes` đếm like |
+
+Repository khai báo interface cho từng storage nó cần:
+
+```go
+type ListItemStorage interface {
+	ListItem(ctx context.Context, filter *model.Filter,
+		paging *common.Paging, moreKeys ...string) ([]model.TodoItem, error)
+}
+
+type ItemLikeStorage interface {
+	GetItemLikes(ctx context.Context, ids []int) (map[int]int, error)
+}
+```
+
+Phần ghép dữ liệu, sau khi đã có `data`:
+
+```go
+ids := make([]int, len(data))
+for i := range ids {
+	ids[i] = data[i].Id
+}
+
+likeUserMap, err := repo.likeStore.GetItemLikes(ctx, ids)
+if err != nil {
+	return data, nil // đếm like lỗi thì vẫn trả danh sách
+}
+
+for i := range data {
+	data[i].LikeCount = likeUserMap[data[i].Id]
+}
+```
+
+`LikeCount` khai báo trong `item/model/item.go` với `gorm:"-"` nên không phải cột trong bảng:
+
+```go
+LikeCount int `json:"liked_count" gorm:"-"`
+```
+
+`GetItemLikes` chỉ chạy một query cho cả trang, ví dụ:
+
+![SQL đếm like theo item_id](image%20copy%203.png)
+
+Phải có `as \`count\`` để khớp `gorm:"column:count"`. Thiếu nó thì `liked_count` luôn là 0.
+
+Chạy thử với DB local, `limit=3`: item 15 có `liked_count` 2, item 14 và 5 có 0.
 
 ## Phụ lục: Prompt tạo hình minh họa
 

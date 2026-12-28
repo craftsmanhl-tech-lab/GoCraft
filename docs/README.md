@@ -13,6 +13,7 @@ Một ứng dụng **Todo List API** quản lý các công việc (`items`):
 | --- | --- | --- |
 | Tạo công việc mới | `POST` | `/api/v1/items` |
 | Xem danh sách (có phân trang, lọc) | `GET` | `/api/v1/items?page=1&limit=3&status=Doing` |
+| Xem tiếp danh sách bằng cursor | `GET` | `/api/v1/items?limit=3&cursor=<next_cursor>` |
 | Xem chi tiết 1 công việc | `GET` | `/api/v1/items/:id` |
 | Sửa công việc | `PATCH` | `/api/v1/items/:id` |
 | Xóa công việc | `DELETE` | `/api/v1/items/:id` |
@@ -42,6 +43,12 @@ flowchart LR
 | 6 | Upload ảnh lên server (lưu local) | [06-updateImageLocal/01-uploadImageLocal.md](./06-updateImageLocal/01-uploadImageLocal.md) |
 | 7.1 | Authentication: session, cookie, JWT | [07-authentication/01-authentication.md](./07-authentication/01-authentication.md) |
 | 7.2 | Middleware xác thực, `Requester` và phân quyền | [07-authentication/02-authorizeRequester.md](./07-authentication/02-authorizeRequester.md) |
+| 8 | Requester: ai đang gọi API? | [08-requester/01-requester.md](./08-requester/01-requester.md) |
+| 9 | Preload: lấy item kèm chủ sở hữu | [09-preload/01-preload.md](./09-preload/01-preload.md) |
+| 10 | The Twelve-Factor App | [10-twelveFactor/10-twelveFactor.md](./10-twelveFactor/10-twelveFactor.md) |
+| 11 | Cobra và go-sdk | [11-cobra/11-cobra.md](./11-cobra/11-cobra.md) |
+| 12 | Go SDK: setup và chuyển `main.go` sang `cmd` | [12-gosdk/12-gosdk.md](./12-gosdk/12-gosdk.md) |
+| 13 | Phân trang (offset, seek, cursor) và tầng Repository | [13-seekPage-repository/13-seekPage-repository.md](./13-seekPage-repository/13-seekPage-repository.md) |
 
 Các API còn lại (xem chi tiết, sửa, xóa) là **bài tập** ở cuối bài 3.2. Đáp án nằm sẵn trong source của repo.
 
@@ -70,6 +77,7 @@ go-craftman/
 └── module/item/
     ├── model/                      # struct dữ liệu + validate
     ├── storage/                    # nói chuyện với MySQL (GORM)
+    ├── repository/                 # ghép dữ liệu từ nhiều storage
     ├── biz/                        # luật nghiệp vụ
     └── transport/ginitem/          # handler của Gin (nhận request, trả response)
 ```
