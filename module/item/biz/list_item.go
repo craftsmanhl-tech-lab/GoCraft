@@ -7,7 +7,8 @@ import (
 	"go-craftman/module/item/model"
 )
 
-type ListItemStorage interface {
+// biz do not work with storage. It works with repository
+type ListItemRepository interface {
 	ListItem(
 		ctx context.Context,
 		filter *model.Filter,
@@ -17,21 +18,22 @@ type ListItemStorage interface {
 }
 
 type listItemBiz struct {
-	store     ListItemStorage
+	repo      ListItemRepository
 	requester common.Requester
 }
 
-func NewListItemBiz(store ListItemStorage, requester common.Requester) *listItemBiz {
-	return &listItemBiz{store: store, requester: requester}
+func NewListItemBiz(repo ListItemRepository, requester common.Requester) *listItemBiz {
+	return &listItemBiz{repo: repo, requester: requester}
 }
 
 func (biz *listItemBiz) ListItem(
 	ctx context.Context,
 	filter *model.Filter,
 	paging *common.Paging,
+	moreKeys ...string,
 ) ([]model.TodoItem, error) {
 	ctxStore := context.WithValue(ctx, common.CurrentUser, biz.requester)
-	data, err := biz.store.ListItem(ctxStore, filter, paging, "Owner")
+	data, err := biz.repo.ListItem(ctxStore, filter, paging, "Owner")
 	if err != nil {
 		return nil, err
 	}

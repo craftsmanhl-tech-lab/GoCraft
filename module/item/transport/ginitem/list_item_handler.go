@@ -6,7 +6,9 @@ import (
 	"go-craftman/common"
 	"go-craftman/module/item/biz"
 	"go-craftman/module/item/model"
+	"go-craftman/module/item/repository"
 	"go-craftman/module/item/storage"
+	userLikeStore "go-craftman/module/userlikeitem/storage"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -55,9 +57,12 @@ func ListItem(db *gorm.DB) func(*gin.Context) {
 		queryString.Paging.Process()
 
 		store := storage.NewSQLStore(db)
-		requester := c.MustGet(common.CurrentUser).(common.Requester) // này chính là con trỏ
+		likeStore := userLikeStore.NewSQLStore(db)
 
-		business := biz.NewListItemBiz(store, requester)
+		requester := c.MustGet(common.CurrentUser).(common.Requester) // này chính là con trỏ
+		repo := repository.NewListItemRepo(store, likeStore, requester)
+
+		business := biz.NewListItemBiz(repo, requester)
 
 		result, err := business.ListItem(c.Request.Context(), &queryString.Filter, &queryString.Paging)
 		if err != nil {
