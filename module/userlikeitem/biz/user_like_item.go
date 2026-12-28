@@ -2,7 +2,9 @@ package biz
 
 import (
 	"context"
+	"log"
 
+	"go-craftman/common"
 	"go-craftman/module/userlikeitem/model"
 )
 
@@ -11,7 +13,17 @@ type UserLikeItemStore interface {
 }
 
 type userLikeItemBiz struct {
-	store UserLikeItemStore
+	store     UserLikeItemStore
+	itemStore IncreaseItemStorage
+}
+
+// /
+type IncreaseItemStorage interface {
+	IncreaseLikeCount(ctx context.Context, id int) error
+}
+
+func NewUserLikeItemBiz(store UserLikeItemStore, itemStore IncreaseItemStorage) *userLikeItemBiz {
+	return &userLikeItemBiz{store: store, itemStore: itemStore}
 }
 
 func (biz *userLikeItemBiz) LikeItem(ctx context.Context, data *model.Like) error {
@@ -19,9 +31,13 @@ func (biz *userLikeItemBiz) LikeItem(ctx context.Context, data *model.Like) erro
 		return model.ErrCannotLikeItem(err)
 	}
 
-	return nil
-}
+	go func() {
+		defer common.Recovery()
 
-func NewUserLikeItemBiz(store UserLikeItemStore) *userLikeItemBiz {
-	return &userLikeItemBiz{store: store}
+		if err := biz.itemStore.IncreaseLikeCount(ctx, data.ItemId); err != nil {
+			log.Println(err)
+		}
+	}()
+
+	return nil
 }
