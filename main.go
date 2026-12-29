@@ -264,3 +264,19 @@ ví dụ: bạn có user ở mỹ thì nó sẽ lấy chỗ nào gần nhất
 Nó cache ở đó luôn rồi, nó ko cần phải chui về cái package của mình có lấy
 Việt Nam thì chạy qua server của singapore gần mình nhất
 */
+
+// ==================================================
+/*
+Mô hình pub/sub kết nối với nhau thông qua broker
+
+broker người thay mặt làm việc với tất cả các bên còn lại của 1 vòng lặp
+
+Pod/sub:
+- broker know and push
+- broker should be pull
+- broker it like queue
+
+broker in pub/sub
+- It should like queue
+- Event Bus
+*/

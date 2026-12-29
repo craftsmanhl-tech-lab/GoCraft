@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"go-craftman/common"
-	itemstorage "go-craftman/module/item/storage"
 	"go-craftman/module/userlikeitem/biz"
 	"go-craftman/module/userlikeitem/model"
 	"go-craftman/module/userlikeitem/storage"
+	"go-craftman/pubsub"
 
 	goservice "github.com/200Lab-Education/go-sdk"
 	"github.com/gin-gonic/gin"
@@ -28,8 +28,11 @@ func LikeItem(serviceCtx goservice.ServiceContext) gin.HandlerFunc {
 		now := time.Now().UTC()
 
 		store := storage.NewSQLStore(db)
-		itemStore := itemstorage.NewSQLStore(db)
-		business := biz.NewUserLikeItemBiz(store, itemStore)
+		// itemStore := itemstorage.NewSQLStore(db)
+
+		ps := serviceCtx.MustGet(common.PluginPubSub).(pubsub.PubSub)
+		// business := biz.NewUserLikeItemBiz(store, itemStore)
+		business := biz.NewUserLikeItemBiz(store, ps)
 
 		if err := business.LikeItem(c.Request.Context(), &model.Like{
 			UserId:    requester.GetUserId(),
