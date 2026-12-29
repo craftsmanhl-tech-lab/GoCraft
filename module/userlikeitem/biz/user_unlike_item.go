@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"go-craftman/common"
+	"go-craftman/common/asyncjob"
 	"go-craftman/module/userlikeitem/model"
 )
 
@@ -42,13 +43,28 @@ func (biz *userUnlikeItemBiz) UnlikeItem(ctx context.Context, userId, itemId int
 		return model.ErrCannotUnlikeItem(err)
 	}
 
-	go func() {
-		defer common.Recovery()
+	// go func() {
+	// 	defer common.Recovery()
 
+	// 	if err := biz.itemStore.DecreaseLikeCount(ctx, itemId); err != nil {
+	// 		log.Println(err)
+	// 	}
+	// }()
+
+	// new Task(func(){
+	// })
+
+	job := asyncjob.NewJob(func(ctx context.Context) error {
 		if err := biz.itemStore.DecreaseLikeCount(ctx, itemId); err != nil {
-			log.Println(err)
+			return err
 		}
-	}()
+
+		return nil
+	})
+
+	if err := asyncjob.NewGroup(true, job).Run(ctx); err != nil {
+		log.Println(err)
+	}
 
 	return nil
 }

@@ -77,4 +77,8 @@ pod and chanel
 
 queue to chanel
 
+
+Caching ở hướng DB nó sẽ đánh đổi việc update và write DB sẽ bị chậm lại
+
+
 */
