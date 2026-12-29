@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	userstorage "go-craftman/module/user/storage"
 	"go-craftman/module/user/transport/ginuser"
 	ginuserLikeItem "go-craftman/module/userlikeitem/transport/gin"
+	"go-craftman/pubsub"
+	"go-craftman/subscriber"
 
 	"go-craftman/plugin/simple"
 	"go-craftman/plugin/storage/sdkgorm"
@@ -30,6 +33,7 @@ func newService() goservice.Service {
 		goservice.WithVersion("1.0.0"),
 		goservice.WithInitRunnable(sdkgorm.NewGormDB("main", common.PluginDBMain)),
 		goservice.WithInitRunnable(simple.NewSimplePlugin("simple")),
+		goservice.WithInitRunnable(pubsub.NewPubSub(common.PluginPubSub)),
 	)
 
 	return service
@@ -100,6 +104,9 @@ var rootCmd = &cobra.Command{
 				c.JSON(http.StatusOK, gin.H{"message": "pong"})
 			})
 		})
+
+		subscriber.IncreaseLikeCountAfterUserLikeItem(service, context.Background())
+
 		if err := service.Start(); err != nil {
 			serviceLogger.Fatalln(err)
 		}
