@@ -4,9 +4,9 @@ import (
 	"net/http"
 
 	"go-craftman/common"
-	itemstorage "go-craftman/module/item/storage"
 	"go-craftman/module/userlikeitem/biz"
 	"go-craftman/module/userlikeitem/storage"
+	"go-craftman/pubsub"
 
 	goservice "github.com/200Lab-Education/go-sdk"
 	"github.com/gin-gonic/gin"
@@ -24,8 +24,10 @@ func UnLikeItem(serviceCtx goservice.ServiceContext) gin.HandlerFunc {
 		requester := c.MustGet(common.CurrentUser).(common.Requester)
 		db := serviceCtx.MustGet(common.PluginDBMain).(*gorm.DB)
 		store := storage.NewSQLStore(db)
-		itemStore := itemstorage.NewSQLStore(db)
-		business := biz.NewUserUnlikeItemBiz(store, itemStore)
+		// itemStore := itemstorage.NewSQLStore(db)
+		ps := serviceCtx.MustGet(common.PluginPubSub).(pubsub.PubSub)
+
+		business := biz.NewUserUnlikeItemBiz(store, ps)
 
 		if err := business.UnlikeItem(c.Request.Context(), requester.GetUserId(), int(id.GetLocalID())); err != nil {
 			panic(err)

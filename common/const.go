@@ -14,9 +14,10 @@ const (
 )
 
 const (
-	PluginDBMain       = "mysql"
-	PluginPubSub       = "pubsub"
-	TopicUserLikedItem = "TopicUserLikedUser"
+	PluginDBMain         = "mysql"
+	PluginPubSub         = "pubsub"
+	TopicUserLikedItem   = "TopicUserLikedUser"
+	TopicUserUnLikedItem = "TopicUserUnLikedUser"
 )
 
 func Recovery() {
