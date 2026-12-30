@@ -4,7 +4,7 @@
 
 Ở bài trước, `LikeItem` vừa ghi `user_like_items`, vừa tự cập nhật `liked_count`. Mỗi khi muốn làm thêm việc sau khi like (gửi thông báo, ghi thống kê...), ta lại phải sửa `biz`.
 
-Với pub/sub, `biz` chỉ thông báo "có người vừa like". Ai quan tâm thì tự đăng ký nhận.
+Với pub/sub, `biz` chỉ thông báo "có người vừa like" hoặc "vừa unlike". Ai quan tâm thì tự đăng ký nhận.
 
 ## Khái niệm
 
@@ -30,10 +30,13 @@ Broker có hai cách giao message:
 | --- | --- |
 | `pubsub/pubsub.go` | `Topic`, `Message`, interface `PubSub` |
 | `pubsub/local_ps.go` | Broker chạy trong bộ nhớ (`localPubSub`) |
-| `common/const.go` | `PluginPubSub`, `TopicUserLikedItem` |
-| `cmd/root.go` | Đăng ký plugin và khởi động subscriber |
-| `module/userlikeitem/biz/user_like_item.go` | Publisher |
-| `subscriber/increase_like_count_when_user_like_item.go` | Subscriber |
+| `common/const.go` | `PluginPubSub`, `TopicUserLikedItem`, `TopicUserUnLikedItem` |
+| `cmd/root.go` | Đăng ký plugin và khởi động engine |
+| `module/userlikeitem/biz/user_like_item.go`, `user_unlike_item.go` | Publisher |
+| `subscriber/engine.go` | Gắn các job vào topic |
+| `subscriber/increase_like_count_when_user_like_item.go` | Job tăng `liked_count` |
+| `subscriber/decrease_like_count_when_user_like_item.go` | Job giảm `liked_count` |
+| `subscriber/push_notification_when_user_like_item.go` | Job thông báo (hiện chỉ ghi log user id) |
 
 ### Luồng khi like
 
@@ -44,8 +47,9 @@ flowchart TD
     C --> D[Trả response]
     C -.-> E[messageQueue]
     E --> F[run]
-    F --> G[channel subscriber]
+    F --> G[engine]
     G --> H[liked_count + 1]
+    G --> I[thông báo]
 ```
 
 ### Interface
@@ -112,42 +116,73 @@ if err := biz.ps.Publish(ctx, common.TopicUserLikedItem, pubsub.NewMessage(data)
 }
 ```
 
-Chỉ publish sau khi lưu like thành công. `Publish` lỗi thì like vẫn được tính là thành công.
-
-### Subscriber
+Unlike làm tương tự: xóa like xong thì publish vào `TopicUserUnLikedItem`:
 
 ```go
-c, _ := ps.Subscribe(ctx, common.TopicUserLikedItem)
-
-go func() {
-	defer common.Recovery()
-
-	for msg := range c {
-		data := msg.Data().(HasItemId)
-
-		if err := storage.NewSQLStore(db).IncreaseLikeCount(ctx, data.GetItemId()); err != nil {
-			log.Println(err)
-		}
-	}
-}()
+biz.ps.Publish(ctx, common.TopicUserUnLikedItem,
+	pubsub.NewMessage(&model.Like{UserId: userId, ItemId: itemId}))
 ```
 
-`HasItemId` chỉ yêu cầu `GetItemId() int`, nên subscriber không cần import `model.Like`.
+Chỉ publish sau khi ghi DB thành công. `Publish` lỗi thì request vẫn được tính là thành công.
+
+### Subscriber là các job
+
+Mỗi việc cần làm là một `subJob` gồm tên và hàm xử lý:
+
+```go
+type subJob struct {
+	Title string
+	Hld   func(ctx context.Context, message *pubsub.Message) error
+}
+```
+
+Ví dụ job tăng số like:
+
+```go
+data := message.Data().(HasItemId)
+
+return storage.NewSQLStore(db).IncreaseLikeCount(ctx, data.GetItemId())
+```
+
+`HasItemId` và `HasUserId` chỉ yêu cầu `GetItemId()`, `GetUserId()`, nên subscriber không cần import `model.Like`.
+
+### Engine
+
+`Start()` trong `subscriber/engine.go` là nơi duy nhất khai báo topic nào chạy job nào:
+
+```go
+engine.startSubTopic(
+	common.TopicUserLikedItem,
+	true,
+	IncreaseLikeCountAfterUserLikeItem(engine.serviceCtx),
+	PushNotificationAfterUserLikeItem(engine.serviceCtx),
+)
+engine.startSubTopic(
+	common.TopicUserUnLikedItem,
+	true,
+	DecreaseLikeCountAfterUserUnLikeItem(engine.serviceCtx),
+)
+```
+
+`startSubTopic` đăng ký topic một lần. Với mỗi message, nó bọc từng `subJob` thành một `asyncjob` rồi chạy cả nhóm. Job lỗi được thử lại sau 1, 2 và 4 giây.
+
+Thêm việc mới sau khi like chỉ cần viết một job và thêm vào `Start()`, không sửa `biz`.
 
 Trong `cmd/root.go`:
 
 ```go
-subscriber.IncreaseLikeCountAfterUserLikeItem(service, context.Background())
+_ = subscriber.NewEngine(service).Start()
 ```
 
 ## Chạy thử
 
-Cần có cột `liked_count` (script `db/add_liked_count_to_todo_items.sql`, chạy một lần). Khởi động server rồi gọi `POST /api/v1/items/:id/like`. Log sẽ có các dòng:
+Cần có cột `liked_count` (script `db/add_liked_count_to_todo_items.sql`, chạy một lần). Khởi động server rồi gọi `POST /api/v1/items/:id/like` hoặc `DELETE /api/v1/items/:id/unlike`. Khi like, log sẽ có các dòng:
 
 ```text
 New message published: ...
 Message dequeue: ...
-IncreaseLikeCountAfterUserLikeItem ...
+running job for  Increase like count after user likes item ...
+running job for  Push notification after user likes item ...
 ```
 
 Hai dòng đầu có thể đổi thứ tự vì chúng chạy ở hai goroutine khác nhau.
@@ -156,9 +191,10 @@ Hai dòng đầu có thể đổi thứ tự vì chúng chạy ở hai goroutine
 
 - Message chỉ nằm trong bộ nhớ. Server tắt là mất, và `liked_count` bị lệch.
 - Chỉ hoạt động trong một tiến trình. Chạy nhiều instance thì cần broker bên ngoài.
-- Không có retry. Cập nhật lỗi chỉ được ghi log.
+- Hết lượt thử lại thì lỗi chỉ được ghi log. Khi đó các job phía sau trong nhóm không chạy.
+- Phần chạy song song trong `asyncjob` đang bị comment, nên `true` chưa có tác dụng: các job chạy lần lượt.
+- Một job đang chờ thử lại làm message sau của cùng topic phải chờ.
 - Topic chưa có subscriber thì message bị bỏ.
 - Thứ tự nhận message không được đảm bảo, vì mỗi lần gửi là một goroutine.
-- Nếu `msg.Data()` sai kiểu, subscriber panic. `common.Recovery()` bắt được nhưng vòng lặp dừng hẳn.
+- Goroutine của engine không có `common.Recovery()`. Job bị panic (ví dụ `Data()` sai kiểu) làm sập cả server.
 - Hàm unsubscribe đọc và sửa `mapChannel` ngoài lock, có thể gây crash khi nhiều goroutine cùng đăng ký hoặc hủy.
-- Unlike chưa dùng pub/sub, vẫn gọi `DecreaseLikeCount` qua `asyncjob`.
