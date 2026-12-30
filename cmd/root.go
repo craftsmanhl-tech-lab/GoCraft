@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -105,7 +104,7 @@ var rootCmd = &cobra.Command{
 			})
 		})
 
-		subscriber.IncreaseLikeCountAfterUserLikeItem(service, context.Background())
+		_ = subscriber.NewEngine(service).Start() // do not have errors
 
 		if err := service.Start(); err != nil {
 			serviceLogger.Fatalln(err)

@@ -5,8 +5,8 @@ import (
 	"log"
 
 	"go-craftman/common"
-	"go-craftman/common/asyncjob"
 	"go-craftman/module/userlikeitem/model"
+	"go-craftman/pubsub"
 )
 
 type UserUnlikeItemStore interface {
@@ -15,16 +15,25 @@ type UserUnlikeItemStore interface {
 }
 
 type userUnlikeItemBiz struct {
-	store     UserUnlikeItemStore
-	itemStore DecreaseItemStorage
+	store UserUnlikeItemStore
+	// itemStore DecreaseItemStorage
+	ps pubsub.PubSub
 }
 
 type DecreaseItemStorage interface {
 	DecreaseLikeCount(ctx context.Context, id int) error
 }
 
-func NewUserUnlikeItemBiz(store UserUnlikeItemStore, itemStore DecreaseItemStorage) *userUnlikeItemBiz {
-	return &userUnlikeItemBiz{store: store, itemStore: itemStore}
+func NewUserUnlikeItemBiz(
+	store UserUnlikeItemStore,
+	// itemStore DecreaseItemStorage,
+	ps pubsub.PubSub,
+) *userUnlikeItemBiz {
+	return &userUnlikeItemBiz{
+		store: store,
+		// itemStore: itemStore,
+		ps: ps,
+	}
 }
 
 func (biz *userUnlikeItemBiz) UnlikeItem(ctx context.Context, userId, itemId int) error {
@@ -43,6 +52,10 @@ func (biz *userUnlikeItemBiz) UnlikeItem(ctx context.Context, userId, itemId int
 		return model.ErrCannotUnlikeItem(err)
 	}
 
+	if err := biz.ps.Publish(ctx, common.TopicUserUnLikedItem, pubsub.NewMessage(&model.Like{UserId: userId, ItemId: itemId})); err != nil {
+		log.Println(err)
+	}
+
 	// go func() {
 	// 	defer common.Recovery()
 
@@ -54,17 +67,17 @@ func (biz *userUnlikeItemBiz) UnlikeItem(ctx context.Context, userId, itemId int
 	// new Task(func(){
 	// })
 
-	job := asyncjob.NewJob(func(ctx context.Context) error {
-		if err := biz.itemStore.DecreaseLikeCount(ctx, itemId); err != nil {
-			return err
-		}
+	// job := asyncjob.NewJob(func(ctx context.Context) error {
+	// 	if err := biz.itemStore.DecreaseLikeCount(ctx, itemId); err != nil {
+	// 		return err
+	// 	}
 
-		return nil
-	})
+	// 	return nil
+	// })
 
-	if err := asyncjob.NewGroup(true, job).Run(ctx); err != nil {
-		log.Println(err)
-	}
+	// if err := asyncjob.NewGroup(true, job).Run(ctx); err != nil {
+	// 	log.Println(err)
+	// }
 
 	return nil
 }
