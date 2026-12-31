@@ -17,6 +17,7 @@ import (
 	"go-craftman/pubsub"
 	"go-craftman/subscriber"
 
+	"go-craftman/plugin/rpccaller"
 	"go-craftman/plugin/simple"
 	"go-craftman/plugin/storage/sdkgorm"
 
@@ -33,6 +34,7 @@ func newService() goservice.Service {
 		goservice.WithInitRunnable(sdkgorm.NewGormDB("main", common.PluginDBMain)),
 		goservice.WithInitRunnable(simple.NewSimplePlugin("simple")),
 		goservice.WithInitRunnable(pubsub.NewPubSub(common.PluginPubSub)),
+		goservice.WithInitRunnable(rpccaller.NewApiItemCaller(common.PluginItemAPI)),
 	)
 
 	return service
@@ -86,7 +88,7 @@ var rootCmd = &cobra.Command{
 				items := v1.Group("/items", middlewareAuth)
 				{
 					items.POST("", ginitem.CreateItem(db))
-					items.GET("", ginitem.ListItem(db))
+					items.GET("", ginitem.ListItem(service))
 					items.GET("/:id", ginitem.GetItem(db))
 					// items.PUT("")
 					items.PATCH("/:id", ginitem.UpdateItem(db))
@@ -97,9 +99,14 @@ var rootCmd = &cobra.Command{
 					items.GET("/:id/liked-users", ginuserLikeItem.ListUserLiked(service))
 
 				}
+
+				rpc := v1.Group("rpc")
+				{
+					rpc.POST("/get_item_likes", ginitem.GetItemLikes(service))
+				}
 			}
 
-			engine.GET("/ping", func(c *gin.Context) {
+			engine.POST("/ping", func(c *gin.Context) {
 				c.JSON(http.StatusOK, gin.H{"message": "pong"})
 			})
 		})

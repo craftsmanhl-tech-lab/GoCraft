@@ -8,13 +8,14 @@ import (
 	"go-craftman/module/item/model"
 	"go-craftman/module/item/repository"
 	"go-craftman/module/item/storage"
-	userLikeStore "go-craftman/module/userlikeitem/storage"
+	"go-craftman/module/item/storage/restapi"
 
+	goservice "github.com/200Lab-Education/go-sdk"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
-func ListItem(db *gorm.DB) func(*gin.Context) {
+func ListItem(serviceCtx goservice.ServiceContext) func(*gin.Context) {
 	/*
 		var paging common.Paging
 
@@ -56,8 +57,17 @@ func ListItem(db *gorm.DB) func(*gin.Context) {
 
 		queryString.Paging.Process()
 
+		db := serviceCtx.MustGet(common.PluginDBMain).(*gorm.DB)
+
+		apiItemCaller := serviceCtx.MustGet(common.PluginItemAPI).(interface {
+			GetServiceURL() string
+		})
+
 		store := storage.NewSQLStore(db)
-		likeStore := userLikeStore.NewSQLStore(db)
+		// likeStore := userLikeStore.NewSQLStore(db)
+
+		// likeStore := restapi.New("http://localhost:8000", serviceCtx.Logger("restapi.itemLikes"))
+		likeStore := restapi.New(apiItemCaller.GetServiceURL(), serviceCtx.Logger("restapi.itemLikes"))
 
 		requester := c.MustGet(common.CurrentUser).(common.Requester) // này chính là con trỏ
 		repo := repository.NewListItemRepo(store, likeStore, requester)
