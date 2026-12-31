@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "app :8080",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}",
+      "env": { "GINPORT": "8080" }
+    },
+    {
+      "name": "item likes :8000",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}",
+      "env": { "GINPORT": "8000" }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "run 2 services",
+      "configurations": ["item likes :8000", "app :8080"],
+      "stopAll": true
+    }
+  ]
+}

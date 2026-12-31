@@ -14,8 +14,10 @@ const (
 )
 
 const (
-	PluginDBMain         = "mysql"
-	PluginPubSub         = "pubsub"
+	PluginDBMain  = "mysql"
+	PluginPubSub  = "pubsub"
+	PluginItemAPI = "item-api"
+
 	TopicUserLikedItem   = "TopicUserLikedUser"
 	TopicUserUnLikedItem = "TopicUserUnLikedUser"
 )
