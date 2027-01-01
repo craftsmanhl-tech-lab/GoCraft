@@ -1,0 +1,44 @@
+# Run 2 containers from the same image: social-todo and social-todo-item.
+# MySQL (my-sql) is not here: it already runs from .docker/docker-compose.yml.
+#
+# Run from the project root.
+# Once only:
+#   docker network create social-net
+#   docker network connect social-net my-sql
+# Each time the code changes:
+#   CGO_ENABLED=0 GOOS=linux go build -o app
+#   docker compose -f docs/16-dockerize-service/docker-compose.yml up -d --build
+# Stop and remove:
+#   docker compose -f docs/16-dockerize-service/docker-compose.yml down
+
+name: social-todo
+
+x-app: &app
+  image: social-todo-service:1.0
+  env_file: ../../.env
+  networks: [social-net]
+
+services:
+  social-todo-item:
+    <<: *app
+    build: ../..
+    container_name: social-todo-item
+    environment:
+      GINPORT: "8000"
+    ports:
+      - "8000:8000"
+
+  social-todo:
+    <<: *app
+    container_name: social-todo
+    environment:
+      GINPORT: "8080"
+      ITEM_SERVICE_URL: http://social-todo-item:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - social-todo-item
+
+networks:
+  social-net:
+    external: true
