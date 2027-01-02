@@ -51,6 +51,7 @@ flowchart LR
 | 13 | Phân trang (offset, seek, cursor) và tầng Repository | [13-seekPage-repository/13-seekPage-repository.md](./13-seekPage-repository/13-seekPage-repository.md) |
 | 14 | Pub/Sub: cập nhật số like qua sự kiện | [14-pub-sub/14-pub-sub.md](./14-pub-sub/14-pub-sub.md) |
 | 15 | Blockchain: BscScan, đăng nhập bằng ví, rút tiền | [15-blockchain/15-block-chain.md](./15-blockchain/15-block-chain.md) |
+| 16 | Docker: đóng gói service, network, Docker Compose, push lên Docker Hub | [16-dockerize-service/16-docker-container.md](./16-dockerize-service/16-docker-container.md) |
 
 Các API còn lại (xem chi tiết, sửa, xóa) là **bài tập** ở cuối bài 3.2. Đáp án nằm sẵn trong source của repo.
 
